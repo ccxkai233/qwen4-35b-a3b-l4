@@ -1,0 +1,19 @@
+# 环境变量与本地密钥
+.env
+*.local.env
+tunnel_url.txt
+
+# 模型与推理引擎构建产物
+models/
+bin/
+llama.cpp/
+*.gguf
+*.bin
+
+# 日志与临时文件
+logs/
+*.log
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.DS_Store
