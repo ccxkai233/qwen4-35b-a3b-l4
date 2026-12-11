@@ -85,7 +85,7 @@ chmod +x start_l4.sh
 1. 登录 [Cloudflare Zero Trust Dashboard](https://one.dash.cloudflare.com/) → **Networks → Tunnels → Create a tunnel → Cloudflared**。
 2. 在 **Public Hostname** 中绑定你的自定义域名（例如 `qwen4.example.com`），Service 填写：
    - Type: `HTTP`
-   - URL: `127.0.0.1:8080`
+   - URL: `127.0.0.1:18080`
 3. 复制生成的 **Tunnel Token**，填入 Colab 第 4 步的 `CF_TUNNEL_TOKEN`（推荐存入 Colab 左侧钥匙图标 **Secrets** 中，键名 `CF_TUNNEL_TOKEN`，切勿提交到公开仓库），或写入本地 `.env`。
 
 ---

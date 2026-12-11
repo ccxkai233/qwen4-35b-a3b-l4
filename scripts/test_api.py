@@ -79,7 +79,7 @@ def stream_chat(base_url: str, api_key: str, model: str, prompt: str, max_tokens
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="测试 Qwen4-35B-A3B OpenAI 兼容接口")
-    parser.add_argument("--base-url", default=os.environ.get("BASE_URL", "http://127.0.0.1:8080/v1"))
+    parser.add_argument("--base-url", default=os.environ.get("BASE_URL", "http://127.0.0.1:18080/v1"))
     parser.add_argument("--api-key", default=os.environ.get("API_KEY", ""))
     parser.add_argument("--model", default=os.environ.get("MODEL_ALIAS", "qwen4-35b-a3b"))
     parser.add_argument("--prompt", default="用三句话解释为什么 Qwen4 的混合注意力（30层线性注意力 + 10层稀疏注意力）适合在 24GB 显存上跑 256K 长上下文。")

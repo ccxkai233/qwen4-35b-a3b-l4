@@ -20,6 +20,7 @@ import re
 import secrets
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -71,6 +72,31 @@ def resolve_llama_runtime(bin_dir: Path) -> tuple[Path, dict[str, str]]:
         env["LD_LIBRARY_PATH"] = ":".join(ld_paths + ([existing] if existing else []))
 
     return server_bin, env
+
+
+def is_port_in_use(port: int) -> bool:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            s.bind(("0.0.0.0", port))
+            return False
+        except OSError:
+            return True
+
+
+def pick_available_port(preferred: int, allow_fallback: bool) -> int:
+    if not is_port_in_use(preferred):
+        return preferred
+    if not allow_fallback:
+        raise RuntimeError(
+            f"端口 {preferred} 已被占用（Google Colab 默认占用 8080 端口）。"
+            " 请将 --port 改为未占用端口（如 18080）并同步更新 Cloudflare Named Tunnel 指向端口。"
+        )
+    for cand in range(preferred + 1, preferred + 50):
+        if not is_port_in_use(cand):
+            print(f"[Warn] 端口 {preferred} 已被系统占用（例如 Colab 内部服务），自动切换至空闲端口 {cand}。", flush=True)
+            return cand
+    raise RuntimeError(f"无法在 {preferred}..{preferred + 49} 范围内找到空闲端口。")
 
 
 def wait_for_health(port: int, api_key: str, proc: subprocess.Popen, timeout_sec: int = 600) -> bool:
@@ -230,7 +256,7 @@ def main() -> int:
     parser.add_argument("--enable-vision", action="store_true", default=os.environ.get("ENABLE_VISION", "false").lower() == "true")
     parser.add_argument("--alias", default=os.environ.get("MODEL_ALIAS", "qwen4-35b-a3b"))
     parser.add_argument("--host", default=os.environ.get("HOST", "0.0.0.0"))
-    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT", "18080")))
     parser.add_argument("--api-key", default=os.environ.get("API_KEY", ""))
     parser.add_argument("--no-tunnel", action="store_true", help="仅本地监听，不启动 cloudflared")
     parser.add_argument("--cf-token", default=os.environ.get("CF_TUNNEL_TOKEN", ""), help="可选：Cloudflare Named Tunnel Token")
@@ -258,6 +284,9 @@ def main() -> int:
     os.symlink(rel_ngram, shard2)
 
     server_bin, env = resolve_llama_runtime(bin_dir)
+
+    # Colab 默认会占用 8080 端口；Quick Tunnel 模式下若端口被占自动切到空闲端口
+    args.port = pick_available_port(args.port, allow_fallback=not bool(args.cf_token.strip()))
 
     raw_key = args.api_key.strip()
     if raw_key.lower() in {"none", "off", "disable"}:
