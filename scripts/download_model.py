@@ -92,6 +92,8 @@ def link_ngram_shard(model_path: Path, ngram_path: Path) -> Path:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description="下载 Qwen4-35B-A3B GSQ-RCO GGUF 模型与 N-gram 表")
     parser.add_argument("--repo", default=os.environ.get("MODEL_REPO", DEFAULT_REPO), help="HuggingFace 仓库")
     parser.add_argument(

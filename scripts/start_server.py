@@ -212,6 +212,8 @@ def run_cloudflared_loop(
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description="启动 Qwen4-35B-A3B (256K) llama-server + CF 内网穿透")
     parser.add_argument("--models-dir", default=os.environ.get("MODELS_DIR", "./models"))
     parser.add_argument("--bin-dir", default=os.environ.get("LLAMA_BIN_DIR", "./bin/llama.cpp"))
@@ -340,10 +342,25 @@ def main() -> int:
     print("[Launch]", " ".join(redacted_cmd), flush=True)
 
     stop_event = threading.Event()
-    server_proc = subprocess.Popen(cmd, env=env)
+    server_proc = subprocess.Popen(
+        cmd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+    )
+
+    def stream_server_logs() -> None:
+        assert server_proc.stdout is not None
+        for line in server_proc.stdout:
+            print(line, end="", flush=True)
+
+    log_thread = threading.Thread(target=stream_server_logs, daemon=True)
+    log_thread.start()
 
     def handle_signal(signum, _frame):
-        print(f"\n[Signal] 收到退出信号 ({signum})，正在优雅停止服务与隧道...")
+        print(f"\n[Signal] 收到退出信号 ({signum})，正在优雅停止服务与隧道...", flush=True)
         stop_event.set()
         if server_proc.poll() is None:
             server_proc.terminate()
@@ -355,6 +372,7 @@ def main() -> int:
         stop_event.set()
         if server_proc.poll() is None:
             server_proc.terminate()
+        log_thread.join(timeout=3)
         return 1
 
     # 启动空闲看门狗（可选，Colab 省算力）

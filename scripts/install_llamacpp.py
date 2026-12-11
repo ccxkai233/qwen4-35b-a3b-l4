@@ -226,6 +226,7 @@ def build_from_source(bin_dir: Path, src_dir: Path, compute_cap: str) -> Path:
         "-DLLAMA_BUILD_TESTS=OFF",
         "-DLLAMA_BUILD_EXAMPLES=OFF",
         "-DLLAMA_BUILD_SERVER=ON",
+        "-DLLAMA_CURL=OFF",
     ]
     subprocess.run(cmake_cmd, check=True)
     jobs = str(max(1, os.cpu_count() or 4))
@@ -289,6 +290,8 @@ def write_env_helper(bin_dir: Path, server_bin: Path) -> None:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(line_buffering=True)
     parser = argparse.ArgumentParser(description="安装支持 Qwen4 的 llama.cpp (CUDA) 与 cloudflared")
     parser.add_argument("--bin-dir", default="./bin/llama.cpp", help="llama.cpp 二进制安装目录")
     parser.add_argument("--src-dir", default="/tmp/llama.cpp-src", help="回退源码编译时的临时源码目录")
